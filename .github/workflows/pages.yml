@@ -39,7 +39,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir _site
-          cp -r index.html assets content InnovateX-Team8-Managing-Skills.pdf _site/
+                   cp -r index.html classic.html deck site assets content InnovateX-Team8-Managing-Skills.pdf _site/
           touch _site/.nojekyll
 
       - if: vars.PAGES_ENABLED == 'true'
