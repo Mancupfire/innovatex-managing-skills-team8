@@ -465,6 +465,7 @@
       timers.push(setTimeout(tick, 900));
     });
     if (s.id === "slide-11") { var sel = s.querySelector('.kpi[aria-selected="true"]'); showKpi(sel ? sel.dataset.k : "trust"); }
+    if (s === meet) runMeeting(s);
   }
 
   /* ---------- slide 12 card tilt ---------- */
@@ -484,37 +485,49 @@
     var ei = document.querySelectorAll('[data-tabs="ei"] [role="tab"]'); ei.forEach(function (b, k) { b.setAttribute("aria-selected", String(k === 3)); });
   });
 
-  /* ---------- opening video ----------
+  /* ---------- opening slide: join the call (about 10 s, silent), then the video with sound, then slide 01 ----------
      Configure on the #opening-video section in index.html: data-video-src (and optional data-video-poster).
-     Empty source → only the placeholder is shown and no video file is requested.
-     Native controls, playsinline, no autoplay, no auto-advance when it ends; paused when leaving the slide (see go()). */
-  (function setupVideo() {
-    var vs = document.getElementById("opening-video");
-    if (!vs) return;
-    var src = (vs.dataset.videoSrc || "").trim(), poster = (vs.dataset.videoPoster || "").trim();
-    if (!src) return;
-    var frame = vs.querySelector(".v-frame");
-    var v = document.createElement("video");
-    v.controls = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "metadata";
-    v.setAttribute("aria-label", "Opening video");
-    if (poster) v.poster = poster;
-    v.addEventListener("error", function () { vs.classList.add("video-failed"); vs.classList.remove("has-video"); v.remove(); });
-    v.src = src;
-    frame.appendChild(v);
-    vs.classList.add("has-video");
-    if (poster) { // still frame for print / PDF
-      var img = new Image();
-      img.className = "v-poster"; img.alt = "";
-      img.addEventListener("error", function () { img.remove(); vs.classList.remove("has-poster"); });
-      img.src = poster;
-      frame.appendChild(img);
-      vs.classList.add("has-poster");
+     Empty source → only the animation runs (no video file is requested) and the deck moves on afterwards.
+     Arriving with ← (or in the PDF export) shows the call screen and plays nothing, so the presenter is never pushed forward. */
+  var meet = document.getElementById("opening-video");
+  var meetVideo = null;
+  if (meet) {
+    var vsrc = (meet.dataset.videoSrc || "").trim(), vposter = (meet.dataset.videoPoster || "").trim();
+    var soundBtn = meet.querySelector(".mt-sound");
+    var meetNext = function () { if (slides[current] === meet) { lastDir = 1; go(current + 1); } };
+    if (vsrc) {
+      meetVideo = document.createElement("video");
+      meetVideo.controls = true; meetVideo.playsInline = true; meetVideo.setAttribute("playsinline", ""); meetVideo.preload = "auto";
+      meetVideo.setAttribute("aria-label", "Opening video");
+      if (vposter) meetVideo.poster = vposter;
+      meetVideo.addEventListener("error", function () {
+        meet.classList.add("video-failed"); meetVideo.remove(); meetVideo = null;
+        if (slides[current] === meet && meet.dataset.phase === "video") meetNext();   // failed while showing: carry on
+      });
+      meetVideo.addEventListener("ended", function () { if (meet.dataset.phase === "video") meetNext(); });
+      meetVideo.addEventListener("play", function () { soundBtn.hidden = true; });
+      meetVideo.src = vsrc;
+      meet.querySelector(".mt-video").appendChild(meetVideo);
+      meet.classList.add("has-video");
     }
-  })();
-  // "Continue to presentation" and any other [data-go="slide-id"] button
-  document.querySelectorAll("[data-go]").forEach(function (b) {
-    b.addEventListener("click", function () { var k = indexOfId(b.dataset.go); if (k >= 0) { lastDir = 1; go(k); } });
-  });
+    soundBtn.addEventListener("click", function () { if (meetVideo) meetVideo.play().catch(function () {}); });
+  }
+  function runMeeting(s) {
+    soundBtn.hidden = true;
+    if (lastDir < 0 || HEADLESS) { s.dataset.phase = "call"; return; }
+    var at = function (ms, fn) { timers.push(setTimeout(fn, ms)); };
+    s.dataset.phase = "pre";
+    at(3000, function () { s.dataset.phase = "click"; });
+    at(3500, function () { s.dataset.phase = "joining"; });
+    at(5000, function () { s.dataset.phase = "call"; });
+    at(10000, function () {
+      if (!meetVideo) { meetNext(); return; }
+      s.dataset.phase = "video";
+      try { meetVideo.currentTime = 0; } catch (e) {}
+      var p = meetVideo.play();   // allowed with sound once the presenter has pressed a key or clicked on the page
+      if (p && p.catch) p.catch(function () { soundBtn.hidden = false; });
+    });
+  }
 
   /* ---------- reduced motion: freeze the looping SVG animations too ---------- */
   if (REDUCED) document.querySelectorAll("svg").forEach(function (g) { try { if (g.pauseAnimations) g.pauseAnimations(); } catch (e) {} });

@@ -1,6 +1,6 @@
 # InnovateX | A Management Turnaround Plan
 
-**Team 8 · Managing Skills · VinUniversity**: board presentation (12 topic slides plus opening video, welcome, references and thank-you, target 12 min, max 15 min) plus a landing page that introduces the plan.
+**Team 8 · Managing Skills · VinUniversity**: board presentation (12 topic slides plus welcome, opening call + video, references and thank-you, target 12 min, max 15 min) plus a landing page that introduces the plan.
 
 - **Website (landing page for the professor):** https://mancupfire.github.io/innovatex-managing-skills-team8/
 - **Animated slide deck:** https://mancupfire.github.io/innovatex-managing-skills-team8/deck/ (open one slide directly: [`deck/#slide-11`](https://mancupfire.github.io/innovatex-managing-skills-team8/deck/#slide-11))
@@ -12,7 +12,7 @@ InnovateX is a fictional organisation. The team plays its new management and ask
 | Part | File | What it is |
 |---|---|---|
 | Landing page | `index.html`, `site/site.css`, `site/site.js` | Company-style scroll story: challenge, eight plan modules, EI chat comparison, follow-one-idea pilot, AI decision sorter, six-week roadmap, KPI dashboard with a Day 0→90 slider, three decisions, team. |
-| Slide deck | `deck/index.html`, `deck/deck.css`, `deck/deck.js` | 16 animated 16:9 slides (opening video, welcome, 12 topics, references, thank you). Each slide is one `section` with its speaker notes inside (`div class="notes"`). Interactive: slide 3 (Goleman steps), 4 (diagnosis / fix toggle), 9 (follow one idea), 11 (click each KPI). |
+| Slide deck | `deck/index.html`, `deck/deck.css`, `deck/deck.js` | 16 animated 16:9 slides (welcome, opening call + video, 12 topics, references, thank you). Each slide is one `section` with its speaker notes inside (`div class="notes"`). Interactive: slide 3 (Goleman steps), 4 (diagnosis / fix toggle), 9 (follow one idea), 11 (click each KPI). |
 | Fonts | `assets/fonts/`, `assets/css/fonts.css` | Self-hosted Bricolage Grotesque, Be Vietnam Pro, JetBrains Mono (OFL). No CDNs. |
 
 Slide owners: 01–02 Nhung · 03–04 Harry · 05–06 Dương · 07–08 HLinh · 09–10 Nhật Minh · 11–12 Thảo Linh. Content comes from the team's script and slide-content documents.
@@ -22,10 +22,10 @@ Deck keys: **← / →** next/previous · **Home / End** · **F** present full s
 ## Deck maintenance: opening video, timer, references, PDF
 
 Slide order (ids never change, so links like `deck/#slide-09` keep working):
-`opening-video` → `welcome` → `slide-01` … `slide-12` → `references` → `thanks`.
-A plain visit to `deck/` opens the opening-video slide; **Continue to presentation** (or →) opens Welcome.
+`welcome` → `opening-video` → `slide-01` … `slide-12` → `references` → `thanks`.
+A plain visit to `deck/` opens Welcome. Pressing → runs the opening slide by itself: a 10-second silent "joining the InnovateX board call" animation, then the opening video **with sound**, and when the video ends the deck moves to slide 01 (where the timer starts). Until the video file is added, it moves to slide 01 right after the animation. → skips at any time; coming back with ← shows the call screen and plays nothing.
 
-**Add the opening video** (the slide shows a "coming soon" placeholder until then, and requests no video file):
+**Add the opening video** (until then no video file is requested):
 
 1. Put the file in `assets/video/`, e.g. `assets/video/opening.mp4` (MP4 with H.264 video + AAC audio plays everywhere; keep it reasonably small, GitHub rejects files over 100 MB).
    Optional poster (still frame shown before playing and in the PDF): `assets/video/opening-poster.jpg`, 1600×900.
@@ -34,7 +34,7 @@ A plain visit to `deck/` opens the opening-video slide; **Continue to presentati
    These are the only settings. Paths are relative to `deck/`, so they work locally and on GitHub Pages.
 3. Check it locally (see below), commit, push.
 
-The player has native controls and `playsinline`. It never autoplays and does not move on when the video ends. It pauses when you leave the slide. While the video has focus, Space and the arrow keys control the video (press **Esc** to give them back to the deck). If the file fails to load, the slide says so and Continue still works. The PDF shows the poster, or a placeholder when there is no poster.
+The video fills the slide, has native controls and `playsinline`, and pauses when you leave the slide. Browsers only allow sound after someone has pressed a key or clicked on the page. When presenting, the → press on Welcome counts; if the deck was opened directly on this slide, a **Play with sound** button appears. While the video has focus, Space and the arrow keys control the video (press **Esc** to give them back to the deck). If the file fails to load, the deck moves on to slide 01. The PDF shows the call screen.
 
 **Presentation timer** (top right, outside the slide so it never covers the QR code or titles; not printed):
 
