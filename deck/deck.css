@@ -924,3 +924,113 @@ canvas.fw { position: absolute !important; inset: 0; width: 100%; height: 100%; 
 @media (prefers-reduced-motion: reduce) { .head { animation: none; } }
 .qr { padding: 8px; }
 .cover .qr { padding: 10px; }
+
+/* =================== top bar: progress + presentation timer =================== */
+/* The timer lives outside the 1600x900 stage, so it can never cover QR codes, titles or footers.
+   It stays visible in full screen (only the progress segments fade there) and never prints. */
+.topbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 7px 14px 0; min-width: 0; }
+.topbar .progress { flex: 1; min-width: 0; padding: 0; }
+.ptimer { flex: none; display: inline-flex; align-items: center; gap: 2px; height: 30px; padding: 0 3px 0 11px; border-radius: 999px;
+  background: var(--chrome-2); border: 1px solid #262b57; color: var(--chrome-fg); }
+.pt-dot { width: 7px; height: 7px; border-radius: 50%; background: #5a6196; margin-right: 7px; transition: background .3s; }
+.pt-time { font-family: var(--f-text); font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; letter-spacing: .02em;
+  min-width: 5.2ch; text-align: right; margin-right: 4px; color: #aab1e6; }
+.ptimer[data-state="running"] .pt-time { color: #fff; }
+.ptimer[data-state="running"] .pt-dot { background: #0fd3a0; box-shadow: 0 0 0 3px rgba(15,211,160,.18); }
+.ptimer[data-state="paused"] .pt-dot { background: var(--sun); }
+.ptimer[data-state="paused"] .pt-time { color: #ffd27a; }
+.pt-btn { width: 26px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #aab1e6; cursor: pointer; }
+.pt-btn:hover { background: #262b62; color: #fff; }
+.pt-btn svg { width: 14px; height: 14px; fill: currentColor; }
+#pt-reset svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pt-btn .i-pause, .ptimer[data-state="running"] .pt-btn .i-play { display: none; }
+.ptimer[data-state="running"] .pt-btn .i-pause { display: block; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.tracker.hide { pointer-events: none; }
+/* Contents: non-topic slides (video, welcome, references, thank you) get a dash instead of a number */
+.toc a.extra span:first-child { color: #5f679c; }
+
+/* =================== opening video slide =================== */
+.vslide .v-copy { position: absolute; left: 100px; top: 0; bottom: 0; width: 430px; display: grid; align-content: center; justify-items: start; gap: 26px; z-index: 2; }
+.vslide h1 { font-size: 92px; }
+.vslide .v-continue { display: inline-flex; align-items: center; gap: 12px; margin-top: 18px; padding: 18px 28px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--sun); color: var(--ink); font-family: var(--f-display); font-weight: 800; font-size: 26px; letter-spacing: -.01em;
+  box-shadow: 0 14px 34px rgba(255,176,32,.32); transition: transform .2s var(--ease), box-shadow .2s; }
+.vslide .v-continue:hover { transform: translateY(-2px); box-shadow: 0 18px 40px rgba(255,176,32,.42); }
+.vslide .v-continue svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.vslide .v-continue:focus-visible { outline: 4px solid #fff; outline-offset: 4px; }
+/* 16:9 frame: 928 x 522 */
+.v-frame { position: absolute !important; left: 586px; top: 189px; width: 928px; height: 522px; border-radius: 28px; overflow: hidden; z-index: 1;
+  background: radial-gradient(120% 90% at 30% 20%, #26318f 0%, #141a52 45%, #090c28 100%);
+  border: 1px solid rgba(255,255,255,.14); box-shadow: 0 40px 90px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08); }
+.v-frame::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(circle, rgba(255,255,255,.10) 1.2px, transparent 1.4px); background-size: 32px 32px; background-position: 16px 16px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, transparent 25%, #000 85%); mask-image: radial-gradient(ellipse at 50% 50%, transparent 25%, #000 85%); }
+.v-frame::after { content: ""; position: absolute; inset: 22px; pointer-events: none; opacity: .5; /* viewfinder corners */
+  background:
+    linear-gradient(#fff, #fff) left top / 34px 2px, linear-gradient(#fff, #fff) left top / 2px 34px,
+    linear-gradient(#fff, #fff) right top / 34px 2px, linear-gradient(#fff, #fff) right top / 2px 34px,
+    linear-gradient(#fff, #fff) left bottom / 34px 2px, linear-gradient(#fff, #fff) left bottom / 2px 34px,
+    linear-gradient(#fff, #fff) right bottom / 34px 2px, linear-gradient(#fff, #fff) right bottom / 2px 34px;
+  background-repeat: no-repeat; }
+.v-placeholder { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; text-align: center; }
+.v-play { width: 124px; height: 124px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.07);
+  border: 2px solid rgba(255,255,255,.22); box-shadow: 0 0 0 14px rgba(255,255,255,.03); }
+.v-play svg { width: 50px; height: 50px; margin-left: 6px; fill: var(--sun); }
+.vslide .v-msg { max-width: none; font-size: 22px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #aab1e6; }
+.vslide .v-fail, .vslide .v-print { display: none; }
+.v-frame video { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; object-fit: contain; z-index: 2; }
+.v-frame .v-poster { display: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vslide.has-video .v-placeholder { display: none; }
+.vslide.video-failed .v-soon { display: none; }
+.vslide.video-failed .v-fail { display: block; color: #ffc04d; }
+
+/* =================== references slide =================== */
+.sref .s-title { font-size: 64px; }
+.ref-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; height: 100%; }
+.ref-list { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; gap: 15px; }
+.ref-list li { padding-left: 30px; text-indent: -30px; font-size: 19px; line-height: 1.36; color: var(--ink-2); }
+.ref-list li i { color: var(--ink); }
+.ref-list a, .sref .s-foot a { color: #1d3bd1; text-decoration: underline; text-decoration-color: #b7c4ff; text-underline-offset: 3px; word-break: break-word; }
+.ref-list a:hover, .sref .s-foot a:hover { text-decoration-color: currentColor; }
+
+/* =================== print: new slides =================== */
+@media print {
+  .topbar, .ptimer, .vslide .v-continue { display: none !important; }
+  .vslide video { display: none !important; }
+  .vslide.has-video .v-placeholder, .vslide.video-failed .v-placeholder { display: grid !important; }
+  .vslide.has-video .v-soon, .vslide.video-failed .v-soon, .vslide.video-failed .v-fail { display: none !important; }
+  .vslide.has-video .v-print, .vslide.video-failed .v-print { display: block !important; }
+  .vslide.has-poster .v-poster { display: block !important; z-index: 3; }
+  .ref-list a { color: #1d3bd1; }
+}
+
+/* =================== small polish =================== */
+/* footer sources: one step larger for the back of the room */
+.s-foot { font-size: 14px; }
+/* phones: icon-only toolbar, notes below the slide instead of a squeezed side column */
+@media (max-width: 760px) {
+  .viewer { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto auto; }
+  .notes-panel { grid-column: 1; grid-row: 3; width: auto; max-height: 34vh; border-left: 0; border-top: 1px solid #262b57; }
+  .toolbar { grid-row: 4; padding: 6px 8px 10px; gap: 6px; }
+  .tb-label, .tb-title { display: none; }
+  .tb-btn { padding: 0 10px; }
+  .counter { min-width: 58px; }
+  .topbar { gap: 8px; padding: 6px 8px 0; }
+}
+/* slide 2: the outcome cards ran into the footer (and hid the brand); lift the column a little. Spacing only. */
+.s02 .s-body { --top: 196px !important; }
+.s02 .levers { margin-top: 20px; }
+.s02 .outcomes { margin-top: 12px; }
+/* slide 11: keep the bottom band clear of the footer line */
+.s11 .band { bottom: 68px !important; }
+/* slide 5: the 48h / 7 days boxes covered the footer brand; tighten the right column. Spacing only. */
+.s05 .gauges { gap: 10px; }
+.s05 .gauge { padding-top: 12px; padding-bottom: 12px; }
+.s05 .sla { margin-top: 10px; }
+/* QR: large enough to decode on 1280x720 / 1366x768 screens (tested), same size as on the cover slides; 10px white padding + 1 module margin ≈ 4-module quiet zone */
+.slide:not(.cover) > .qr { padding: 10px; }
+.slide:not(.cover) > .qr svg { width: 120px; height: 120px; }
+.title-cite { right: 190px; }
+.s04 .seg { right: 190px; }
+.kicker { padding-right: 170px; }

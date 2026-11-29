@@ -1,5 +1,8 @@
 /* InnovateX deck engine: scales the 1600×900 stage, handles navigation (#slide-NN deep links),
-   speaker notes, contents, full screen, and the interactive parts of slides 3, 4, 9 and 11. */
+   speaker notes, contents, full screen, the interactive parts of slides 3, 4, 9 and 11,
+   the opening video slide and the presentation timer.
+   Slide order comes from the HTML. Topic slides are the ones with id "slide-NN"; the opening video,
+   welcome, references and thank-you slides are not topics (no topic number, no tracker, no timer start). */
 (function () {
   "use strict";
   var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
@@ -15,25 +18,81 @@
   var current = -1;
   var timers = [];
   var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+  var HEADLESS = /HeadlessChrome/.test(navigator.userAgent);
+  var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  /* "slide-09" → "09"; other slides have no topic number */
+  function topicNum(s) { var m = /^slide-(\d+)$/.exec(s.id); return m ? m[1] : ""; }
+  function isTopic(s) { return topicNum(s) !== ""; }
+  function label(s) { var n = topicNum(s); return (n ? n + " · " : "") + s.dataset.topic; }
+  function indexOfId(id) { return slides.findIndex(function (s) { return s.id === id; }); }
+
+  /* ---------- presentation timer (top right) ----------
+     Counts up. Starts by itself the first time a topic slide (slide-01 … slide-12) is shown, including
+     a direct visit to e.g. #slide-09; the opening video and welcome slides never start it.
+     After that it keeps running through all navigation until the presenter pauses or resets it.
+     Reset = back to 00:00 and paused; only the play button starts it again (navigation does not).
+     Elapsed time comes from timestamps minus paused intervals, so it stays right in a background tab.
+     Kept apart from the slide animation timers (clearTimers) on purpose. A page reload starts a fresh session. */
+  var ptimer = (function () {
+    var box = document.getElementById("ptimer");
+    var out = document.getElementById("pt-time");
+    var toggle = document.getElementById("pt-toggle");
+    var resetBtn = document.getElementById("pt-reset");
+    var acc = 0, since = 0, running = false, armed = true, tick = null;
+    function elapsed() { return acc + (running ? Math.max(0, Date.now() - since) : 0); }
+    function fmt(ms) {
+      var t = Math.floor(ms / 1000), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60);
+      return (h ? h + ":" + pad(m) : pad(m)) + ":" + pad(t % 60);
+    }
+    function render() { if (out) out.textContent = fmt(elapsed()); }
+    function setState(st) {
+      if (!box) return;
+      box.dataset.state = st;
+      var name = st === "running" ? "Pause timer" : st === "paused" ? "Resume timer" : "Start timer";
+      toggle.setAttribute("aria-label", name); toggle.title = name;
+    }
+    function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
+    function start() {
+      if (running) return;
+      armed = false; running = true; since = Date.now();
+      stopTick(); tick = setInterval(render, 250);
+      setState("running"); render();
+    }
+    function pause() {
+      if (!running) return;
+      acc += Math.max(0, Date.now() - since); running = false;
+      stopTick(); setState("paused"); render();
+    }
+    function reset() { running = false; acc = 0; armed = false; stopTick(); setState("reset"); render(); }
+    if (box) {
+      toggle.addEventListener("click", function (e) { if (running) pause(); else start(); if (e.detail) toggle.blur(); });
+      resetBtn.addEventListener("click", function (e) { reset(); if (e.detail) resetBtn.blur(); });
+      document.addEventListener("visibilitychange", render);
+    }
+    return { autoStart: function () { if (armed) start(); } };
+  })();
 
   /* ---------- build progress + contents ---------- */
   slides.forEach(function (s, i) {
     var b = document.createElement("button");
     b.type = "button";
     b.style.setProperty("--seg", (getComputedStyle(s).getPropertyValue("--acc") || "#2f5bff").trim() || "#2f5bff");
-    b.setAttribute("aria-label", "Slide " + (i + 1) + ": " + s.dataset.topic);
-    b.title = pad(i + 1) + " · " + s.dataset.topic;
+    b.setAttribute("aria-label", "Slide " + (i + 1) + " of " + slides.length + ": " + s.dataset.topic);
+    b.title = label(s);
     b.addEventListener("click", function () { lastDir = 1; go(i); });
     progress.appendChild(b);
 
     var li = document.createElement("li");
     var a = document.createElement("a");
     a.href = "#" + s.id;
-    a.innerHTML = "<span>" + pad(i + 1) + "</span><span>" + s.dataset.topic + "<small>" + s.dataset.owner + "</small></span>";
+    if (!isTopic(s)) a.className = "extra";
+    a.innerHTML = "<span>" + (topicNum(s) || "–") + "</span><span>" + s.dataset.topic + "<small>" + s.dataset.owner + "</small></span>";
     a.addEventListener("click", function (e) { e.preventDefault(); go(i); openToc(false); });
     li.appendChild(a);
     tocList.appendChild(li);
   });
+  var tocTitle = document.getElementById("toc-title");
+  if (tocTitle) tocTitle.textContent = "InnovateX · " + slides.length + " slides";
 
   /* ---------- scaling ---------- */
   function fit() {
@@ -52,7 +111,11 @@
     i = Math.max(0, Math.min(slides.length - 1, i));
     if (i === current) return;
     clearTimers();
-    if (current >= 0) slides[current].classList.remove("is-on");
+    if (current >= 0) {
+      // hidden slides keep playing audio, so pause any video on the slide we leave
+      slides[current].querySelectorAll("video").forEach(function (v) { if (!v.paused) v.pause(); });
+      slides[current].classList.remove("is-on");
+    }
     current = i;
     var s = slides[i];
     // force animation replay
@@ -70,6 +133,7 @@
     renderNotes();
     updateTracker(s);
     onEnter(s);
+    if (isTopic(s)) ptimer.autoStart();
   }
   var lastDir = 1;
   function step(d) { lastDir = d; go(current + d); }
@@ -79,7 +143,6 @@
     s.classList.toggle("show-fix", fix);
     g.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.mode === (fix ? "fix" : "diag"))); });
   }
-  var HEADLESS = /HeadlessChrome/.test(navigator.userAgent);
   /* → / ← first play the current slide's own steps; returns true when it handled the key. */
   function fragment(d) {
     var sl = slides[current];
@@ -95,7 +158,7 @@
       if (d < 0 && sl.dataset.rained) { sl.dataset.rained = ""; resetMoney(sl); return true; }
       return false;
     }
-    if (sl.dataset.fireworks && d > 0) { fireworks(sl, 4); return true; }
+    if (sl.dataset.fireworks && d > 0) { if (!REDUCED) fireworks(sl, 4); return true; }
     var g = sl.querySelector("[data-fragments]");
     if (!g) return false;
     var tabs = g.querySelectorAll('[role="tab"]');
@@ -124,8 +187,7 @@
   document.getElementById("btn-next").addEventListener("click", function () { if (!fragment(1)) step(1); });
 
   function fromHash() {
-    var id = (location.hash || "").slice(1);
-    var k = slides.findIndex(function (s) { return s.id === id; });
+    var k = indexOfId((location.hash || "").slice(1));
     return k < 0 ? 0 : k;
   }
   window.addEventListener("hashchange", function () { go(fromHash(), true); });
@@ -133,10 +195,10 @@
   /* ---------- moving tracker tab ---------- */
   var tracker = document.getElementById("tracker"), pill = document.getElementById("tr-pill");
   function updateTracker(s) {
-    var m = /slide-(\d+)/.exec(s.id);
-    tracker.classList.toggle("hide", !m);
-    if (!m) return;
-    var k = parseInt(m[1], 10) - 1;
+    var n = topicNum(s);
+    tracker.classList.toggle("hide", !n);
+    if (!n) return;
+    var k = parseInt(n, 10) - 1;
     tracker.style.setProperty("--i", k);
     pill.style.setProperty("--tc", (getComputedStyle(s).getPropertyValue("--acc") || "#2f5bff").trim());
     Array.prototype.forEach.call(tracker.querySelectorAll("span"), function (sp, j) { sp.classList.toggle("on", j === k); sp.classList.toggle("done", j < k); });
@@ -147,7 +209,7 @@
   function renderNotes() {
     var s = slides[current];
     var n = s.querySelector(".notes");
-    document.getElementById("notes-title").textContent = pad(current + 1) + " · " + s.dataset.topic;
+    document.getElementById("notes-title").textContent = label(s);
     var words = n ? n.textContent.trim().split(/\s+/).length : 0;
     document.getElementById("notes-meta").textContent = s.dataset.owner + " · " + words + " words · ≈" + Math.max(1, Math.round(words / 2.3)) + " s at 140 wpm" + (n && n.dataset.time ? " · target " + n.dataset.time : "");
     document.getElementById("notes-body").innerHTML = n ? n.innerHTML : "";
@@ -177,8 +239,10 @@
   /* ---------- keys ---------- */
   document.addEventListener("keydown", function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    var t = e.target;
-    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+    var t = e.target || {};
+    if (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable) return;
+    // a focused video keeps Space/arrows for play, pause and seeking; Esc hands the keys back to the deck
+    if (t.tagName === "VIDEO" || t.tagName === "AUDIO") { if (e.key === "Escape") t.blur(); return; }
     var k = e.key;
     if (k === "ArrowRight" || k === "PageDown" || (k === " " && t.tagName !== "BUTTON")) { e.preventDefault(); if (!fragment(1)) step(1); }
     else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); if (!fragment(-1)) step(-1); }
@@ -195,7 +259,7 @@
 
   /* ---------- counters ---------- */
   function runCounters(s) {
-    if (/HeadlessChrome/.test(navigator.userAgent)) return; // PDF export: keep final values
+    if (HEADLESS || REDUCED) return; // PDF export and reduced motion: keep final values
     s.querySelectorAll("[data-count]").forEach(function (el) {
       var end = parseFloat(el.dataset.count), suf = el.dataset.suffix || "", t0 = null, dur = 1300;
       var fmt = function (v) { return (v < 0 ? "−" : "") + Math.abs(Math.round(v)) + suf; };
@@ -360,7 +424,7 @@
     if (s.dataset.moneyRain) {
       if (lastDir < 0 || HEADLESS) { s.dataset.rained = "1"; } else { s.dataset.rained = ""; resetMoney(s); }
     }
-    if (s.dataset.fireworks && !HEADLESS) fireworks(s, 0);
+    if (s.dataset.fireworks && !HEADLESS && !REDUCED) fireworks(s, 0);
     // slide 3: play the Goleman steps once unless the presenter takes over
     s.querySelectorAll("[data-autoplay]").forEach(function (group) {
       var tabs = group.querySelectorAll('[role="tab"]');
@@ -405,6 +469,41 @@
     document.querySelectorAll("[data-count]").forEach(function (el) { var v = parseFloat(el.dataset.count); el.textContent = (v < 0 ? "−" : "") + Math.abs(v) + (el.dataset.suffix || ""); });
     var ei = document.querySelectorAll('[data-tabs="ei"] [role="tab"]'); ei.forEach(function (b, k) { b.setAttribute("aria-selected", String(k === 3)); });
   });
+
+  /* ---------- opening video ----------
+     Configure on the #opening-video section in index.html: data-video-src (and optional data-video-poster).
+     Empty source → only the placeholder is shown and no video file is requested.
+     Native controls, playsinline, no autoplay, no auto-advance when it ends; paused when leaving the slide (see go()). */
+  (function setupVideo() {
+    var vs = document.getElementById("opening-video");
+    if (!vs) return;
+    var src = (vs.dataset.videoSrc || "").trim(), poster = (vs.dataset.videoPoster || "").trim();
+    if (!src) return;
+    var frame = vs.querySelector(".v-frame");
+    var v = document.createElement("video");
+    v.controls = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "metadata";
+    v.setAttribute("aria-label", "Opening video");
+    if (poster) v.poster = poster;
+    v.addEventListener("error", function () { vs.classList.add("video-failed"); vs.classList.remove("has-video"); v.remove(); });
+    v.src = src;
+    frame.appendChild(v);
+    vs.classList.add("has-video");
+    if (poster) { // still frame for print / PDF
+      var img = new Image();
+      img.className = "v-poster"; img.alt = "";
+      img.addEventListener("error", function () { img.remove(); vs.classList.remove("has-poster"); });
+      img.src = poster;
+      frame.appendChild(img);
+      vs.classList.add("has-poster");
+    }
+  })();
+  // "Continue to presentation" and any other [data-go="slide-id"] button
+  document.querySelectorAll("[data-go]").forEach(function (b) {
+    b.addEventListener("click", function () { var k = indexOfId(b.dataset.go); if (k >= 0) { lastDir = 1; go(k); } });
+  });
+
+  /* ---------- reduced motion: freeze the looping SVG animations too ---------- */
+  if (REDUCED) document.querySelectorAll("svg").forEach(function (g) { try { if (g.pauseAnimations) g.pauseAnimations(); } catch (e) {} });
 
   /* ---------- start ---------- */
   var notesPref = null; try { notesPref = localStorage.getItem("ix-notes"); } catch (e) {}

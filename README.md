@@ -1,6 +1,6 @@
 # InnovateX | A Management Turnaround Plan
 
-**Team 8 · Managing Skills · VinUniversity**: board presentation (12 topic slides plus welcome and thank-you, target 12 min, max 15 min) plus a landing page that introduces the plan.
+**Team 8 · Managing Skills · VinUniversity**: board presentation (12 topic slides plus opening video, welcome, references and thank-you, target 12 min, max 15 min) plus a landing page that introduces the plan.
 
 - **Website (landing page for the professor):** https://mancupfire.github.io/innovatex-managing-skills-team8/
 - **Animated slide deck:** https://mancupfire.github.io/innovatex-managing-skills-team8/deck/ (open one slide directly: [`deck/#slide-11`](https://mancupfire.github.io/innovatex-managing-skills-team8/deck/#slide-11))
@@ -12,12 +12,47 @@ InnovateX is a fictional organisation. The team plays its new management and ask
 | Part | File | What it is |
 |---|---|---|
 | Landing page | `index.html`, `site/site.css`, `site/site.js` | Company-style scroll story: challenge, eight plan modules, EI chat comparison, follow-one-idea pilot, AI decision sorter, six-week roadmap, KPI dashboard with a Day 0→90 slider, three decisions, team. |
-| Slide deck | `deck/index.html`, `deck/deck.css`, `deck/deck.js` | 14 animated 16:9 slides (welcome, 12 topics, thank you). Each slide is one `section` with its speaker notes inside (`div class="notes"`). Interactive: slide 3 (Goleman steps), 4 (diagnosis / fix toggle), 9 (follow one idea), 11 (click each KPI). |
+| Slide deck | `deck/index.html`, `deck/deck.css`, `deck/deck.js` | 16 animated 16:9 slides (opening video, welcome, 12 topics, references, thank you). Each slide is one `section` with its speaker notes inside (`div class="notes"`). Interactive: slide 3 (Goleman steps), 4 (diagnosis / fix toggle), 9 (follow one idea), 11 (click each KPI). |
 | Fonts | `assets/fonts/`, `assets/css/fonts.css` | Self-hosted Bricolage Grotesque, Be Vietnam Pro, JetBrains Mono (OFL). No CDNs. |
 
 Slide owners: 01–02 Nhung · 03–04 Harry · 05–06 Dương · 07–08 HLinh · 09–10 Nhật Minh · 11–12 Thảo Linh. Content comes from the team's script and slide-content documents.
 
 Deck keys: **← / →** next/previous · **Home / End** · **F** present full screen · **N** speaker notes · **T** contents · **P** print.
+
+## Deck maintenance: opening video, timer, references, PDF
+
+Slide order (ids never change, so links like `deck/#slide-09` keep working):
+`opening-video` → `welcome` → `slide-01` … `slide-12` → `references` → `thanks`.
+A plain visit to `deck/` opens the opening-video slide; **Continue to presentation** (or →) opens Welcome.
+
+**Add the opening video** (the slide shows a "coming soon" placeholder until then, and requests no video file):
+
+1. Put the file in `assets/video/`, e.g. `assets/video/opening.mp4` (MP4 with H.264 video + AAC audio plays everywhere; keep it reasonably small, GitHub rejects files over 100 MB).
+   Optional poster (still frame shown before playing and in the PDF): `assets/video/opening-poster.jpg`, 1600×900.
+2. In `deck/index.html`, on the `<section … id="opening-video">` line, set
+   `data-video-src="../assets/video/opening.mp4"` and, if you have one, `data-video-poster="../assets/video/opening-poster.jpg"`.
+   These are the only settings. Paths are relative to `deck/`, so they work locally and on GitHub Pages.
+3. Check it locally (see below), commit, push.
+
+The player has native controls and `playsinline`. It never autoplays and does not move on when the video ends. It pauses when you leave the slide. While the video has focus, Space and the arrow keys control the video (press **Esc** to give them back to the deck). If the file fails to load, the slide says so and Continue still works. The PDF shows the poster, or a placeholder when there is no poster.
+
+**Presentation timer** (top right, outside the slide so it never covers the QR code or titles; not printed):
+
+- Counts up from 00:00. It starts by itself the first time a topic slide (`slide-01` … `slide-12`) is shown, including when the deck is opened directly at e.g. `#slide-09`. The video and Welcome slides do not start it.
+- Once started it keeps running through all navigation (back to slide 01, the video, Welcome, References, Thank you) and while the tab is in the background. It is computed from timestamps.
+- ⏸/▶ pauses and resumes. ↺ resets to 00:00 and stays paused: only ▶ starts it again, and moving between slides does not.
+- Reloading the page starts a fresh session at 00:00 (nothing is stored).
+
+**References slide**: APA 7th edition with short link labels. Full URLs are in its speaker notes and in the website's *References and sources* list (`index.html#sources`, which the slide links to). If you cite a new source on a slide, add it to both.
+
+**Preview locally**
+
+```bash
+python3 -m http.server 8000
+# deck: http://localhost:8000/deck/   ·   one slide: http://localhost:8000/deck/#slide-09   ·   website: http://localhost:8000/
+```
+
+**Regenerate the PDF**: `python3 scripts/build_pdf.py` (one page per deck slide, currently 16; needs Chrome/Chromium). CI rebuilds it on every push to `main`, so the PDF linked on the website always matches the deck after deploying. If headless Chrome hangs on your machine, use *Print / Save as PDF* in the deck instead (Landscape, margins *None*, *Background graphics* on). The print layout hides the toolbar, timer and Continue button.
 
 > The sections below describe the classic block-based deck (`classic.html` + `content/slides/*.js`), kept for reference.
 
@@ -98,7 +133,7 @@ python3 scripts/build_pdf.py                  # → InnovateX-Team8-Managing-Ski
 python3 scripts/build_pdf.py --require-final  # fails unless all 12 slides are "final"
 ```
 
-It renders the same website files with the print stylesheet. Navigation, notes and buttons are hidden, and the slide 9 example prints as a static line. It then checks that the PDF has exactly 12 pages. *Print / Save as PDF* in the browser uses the same print layout (choose *Landscape*, margins *None*, and enable *Background graphics*).
+It renders the same website files with the print stylesheet. Navigation, notes and buttons are hidden, and the slide 9 example prints as a static line. It then checks that the PDF has one page per slide. *Print / Save as PDF* in the browser uses the same print layout (choose *Landscape*, margins *None*, and enable *Background graphics*).
 
 ## Deploy
 

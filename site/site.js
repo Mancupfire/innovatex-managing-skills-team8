@@ -342,3 +342,11 @@
     ko.observe($(".dash"));
   }
 })();
+
+/* The deck's References slide links to index.html#sources: open the collapsed reference list there. */
+(function () {
+  var refs = document.querySelector("details.refs");
+  function openRefs() { if (refs && location.hash === "#sources") refs.open = true; }
+  openRefs();
+  window.addEventListener("hashchange", openRefs);
+})();
