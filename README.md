@@ -23,9 +23,9 @@ Deck keys: **← / →** next/previous · **Home / End** · **F** present full s
 
 Slide order (ids never change, so links like `deck/#slide-09` keep working):
 `welcome` → `opening-video` → `slide-01` … `slide-12` → `references` → `thanks`.
-A plain visit to `deck/` opens Welcome. Pressing → runs the opening slide by itself: a 10-second silent "joining the InnovateX board call" animation, then the opening video **with sound**, and when the video ends the deck moves to slide 01 (where the timer starts). Until the video file is added, it moves to slide 01 right after the animation. → skips at any time; coming back with ← shows the call screen and plays nothing.
+A plain visit to `deck/` opens Welcome. Pressing → runs the opening slide by itself: a 10-second silent "joining the InnovateX board call" animation, then the opening video **with sound**, and when the video ends the deck moves to slide 01 (where the timer starts). The video in use is `assets/video/opening-web.mp4` (27 s, H.264 + AAC) with the poster `assets/video/opening-poster.jpg`. If no video is configured or the file fails, the deck moves to slide 01 right after the animation. → skips at any time; coming back with ← shows the call screen and plays nothing.
 
-**Add the opening video** (until then no video file is requested):
+**Replace the opening video**:
 
 1. Put the file in `assets/video/`, e.g. `assets/video/opening.mp4` (MP4 with H.264 video + AAC audio plays everywhere; keep it reasonably small, GitHub rejects files over 100 MB).
    Optional poster (still frame shown before playing and in the PDF): `assets/video/opening-poster.jpg`, 1600×900.
