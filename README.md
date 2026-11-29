@@ -23,7 +23,7 @@ Deck keys: **← / →** next/previous · **Home / End** · **F** present full s
 
 Slide order (ids never change, so links like `deck/#slide-09` keep working):
 `welcome` → `opening-video` → `slide-01` … `slide-12` → `references` → `thanks`.
-A plain visit to `deck/` opens Welcome. Pressing → runs the opening slide by itself: a 10-second silent "joining the InnovateX board call" animation, then the opening video **with sound**, and when the video ends the deck moves to slide 01 (where the timer starts). The video in use is `assets/video/opening-web.mp4` (27 s, H.264 + AAC) with the poster `assets/video/opening-poster.jpg`. If no video is configured or the file fails, the deck moves to slide 01 right after the animation. → skips at any time; coming back with ← shows the call screen and plays nothing.
+A plain visit to `deck/` opens **Welcome**; nothing starts by itself and the timer is stopped. Click **Join the meeting** (or press →) to run the opening slide: a silent "joining the InnovateX meeting" animation (10 s), then the opening video **with sound**. When the video's real `ended` event fires, the deck opens slide 01, where the timer starts. The video in use is `assets/video/opening-web.mp4` (27 s, H.264 + AAC, 7.9 MB) with the poster `assets/video/opening-poster.jpg`; nothing is downloaded until the opening starts.
 
 **Replace the opening video**:
 
@@ -34,7 +34,12 @@ A plain visit to `deck/` opens Welcome. Pressing → runs the opening slide by i
    These are the only settings. Paths are relative to `deck/`, so they work locally and on GitHub Pages.
 3. Check it locally (see below), commit, push.
 
-The video fills the slide, has native controls and `playsinline`, and pauses when you leave the slide. Browsers only allow sound after someone has pressed a key or clicked on the page. When presenting, the → press on Welcome counts; if the deck was opened directly on this slide, a **Play with sound** button appears. While the video has focus, Space and the arrow keys control the video (press **Esc** to give them back to the deck). If the file fails to load, the deck moves on to slide 01. The PDF shows the call screen.
+- **Animation length:** `INTRO_MS` near the top of the opening section in `deck/deck.js` (10000 ms). All stages scale with it: join screen → "Joining InnovateX meeting…" → meeting grid ("Connected") → "The meeting is starting" → video.
+- **Sound:** the video is played unmuted at full volume and never silently. Browsers may still refuse sound if no one has clicked or pressed a key on the page; then a **Play video with sound** button appears, and one click plays it with sound.
+- **Skip to presentation** (top right, during the animation and the video) stops everything and opens slide 01.
+- **Coming back** (←, Contents, or a direct `#opening-video` link) shows the join screen with **Join now** / **Replay opening**; nothing plays until it is clicked. Leaving the slide cancels the animation and pauses the video.
+- **If the video cannot load**, a message offers **Retry** and **Continue to presentation**.
+- While the video has focus, Space and the arrow keys control the player (press **Esc** to give them back to the deck). The PDF shows the meeting screen with an "Opening video" caption.
 
 **Presentation timer** (top right, outside the slide so it never covers the QR code or titles; not printed):
 

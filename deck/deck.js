@@ -125,6 +125,8 @@
     i = Math.max(0, Math.min(slides.length - 1, i));
     if (i === current) return;
     clearTimers();
+    enteredFrom = current >= 0 ? slides[current].id : null;
+    if (current >= 0 && slides[current] === meet) stopOpening();
     if (current >= 0) {
       // hidden slides keep playing audio, so pause any video on the slide we leave
       slides[current].querySelectorAll("video").forEach(function (v) { if (!v.paused) v.pause(); });
@@ -465,7 +467,7 @@
       timers.push(setTimeout(tick, 900));
     });
     if (s.id === "slide-11") { var sel = s.querySelector('.kpi[aria-selected="true"]'); showKpi(sel ? sel.dataset.k : "trust"); }
-    if (s === meet) runMeeting(s);
+    if (s === meet) { if (enteredFrom === "welcome" && lastDir > 0 && !HEADLESS) startOpening(); else showOpeningIdle(); }
   }
 
   /* ---------- slide 12 card tilt ---------- */
@@ -485,49 +487,99 @@
     var ei = document.querySelectorAll('[data-tabs="ei"] [role="tab"]'); ei.forEach(function (b, k) { b.setAttribute("aria-selected", String(k === 3)); });
   });
 
-  /* ---------- opening slide: join the call (about 10 s, silent), then the video with sound, then slide 01 ----------
-     Configure on the #opening-video section in index.html: data-video-src (and optional data-video-poster).
-     Empty source → only the animation runs (no video file is requested) and the deck moves on afterwards.
-     Arriving with ← (or in the PDF export) shows the call screen and plays nothing, so the presenter is never pushed forward. */
+  /* ---------- opening slide: join the meeting (silent), then the video with sound, then slide 01 ----------
+     State on the section (data-state): idle → joining → video → complete, plus "blocked" (the browser refused sound)
+     and "error" (the video could not load). data-phase drives the visuals: pre → click → joining → call → starting → video.
+     It starts only from Welcome (the "Join the meeting" button or →) or from the Join/Replay button on the slide; any other
+     arrival (←, a direct #opening-video link, Contents) shows the join screen and plays nothing.
+     The video source/poster are set on the section in index.html (data-video-src / data-video-poster). */
+  var INTRO_MS = 10000;   // length of the silent "joining the meeting" animation; every stage below scales with it
   var meet = document.getElementById("opening-video");
-  var meetVideo = null;
-  if (meet) {
-    var vsrc = (meet.dataset.videoSrc || "").trim(), vposter = (meet.dataset.videoPoster || "").trim();
-    var soundBtn = meet.querySelector(".mt-sound");
-    var meetNext = function () { if (slides[current] === meet) { lastDir = 1; go(current + 1); } };
-    if (vsrc) {
-      meetVideo = document.createElement("video");
-      meetVideo.controls = true; meetVideo.playsInline = true; meetVideo.setAttribute("playsinline", ""); meetVideo.preload = "auto";
-      meetVideo.setAttribute("aria-label", "Opening video");
-      if (vposter) meetVideo.poster = vposter;
-      meetVideo.addEventListener("error", function () {
-        meet.classList.add("video-failed"); meetVideo.remove(); meetVideo = null;
-        if (slides[current] === meet && meet.dataset.phase === "video") meetNext();   // failed while showing: carry on
-      });
-      meetVideo.addEventListener("ended", function () { if (meet.dataset.phase === "video") meetNext(); });
-      meetVideo.addEventListener("play", function () { soundBtn.hidden = true; });
-      meetVideo.src = vsrc;
-      meet.querySelector(".mt-video").appendChild(meetVideo);
-      meet.classList.add("has-video");
-    }
-    soundBtn.addEventListener("click", function () { if (meetVideo) meetVideo.play().catch(function () {}); });
+  var meetVideo = null, meetRun = 0, meetTimers = [], meetLoaded = false, enteredFrom = null;
+  function meetEl(sel) { return meet.querySelector(sel); }
+  function setMeet(state, phase) {
+    meet.dataset.state = state;
+    if (phase) meet.dataset.phase = phase;
+    meetEl(".mt-sound").hidden = state !== "blocked";
+    meetEl(".mt-error").hidden = state !== "error";
   }
-  function runMeeting(s) {
-    soundBtn.hidden = true;
-    if (lastDir < 0 || HEADLESS) { s.dataset.phase = "call"; return; }
-    var at = function (ms, fn) { timers.push(setTimeout(fn, ms)); };
-    s.dataset.phase = "pre";
-    at(3000, function () { s.dataset.phase = "click"; });
-    at(3500, function () { s.dataset.phase = "joining"; });
-    at(5000, function () { s.dataset.phase = "call"; });
-    at(10000, function () {
-      if (!meetVideo) { meetNext(); return; }
-      s.dataset.phase = "video";
-      try { meetVideo.currentTime = 0; } catch (e) {}
-      var p = meetVideo.play();   // allowed with sound once the presenter has pressed a key or clicked on the page
-      if (p && p.catch) p.catch(function () { soundBtn.hidden = false; });
+  function toFirstTopic() { var k = slides.findIndex(isTopic); if (k >= 0) { lastDir = 1; go(k); } }   // timer starts there
+  function finishOpening() { stopOpening(); setMeet("complete"); toFirstTopic(); }
+  function loadOpeningVideo(force) {   // nothing is downloaded until the opening starts; replays reuse what is loaded
+    if (meetVideo && (force || !meetLoaded)) { meetVideo.preload = "auto"; meetVideo.load(); meetLoaded = true; }
+  }
+  function stopOpening() {
+    meetRun++;   // invalidates every pending callback of the previous run
+    meetTimers.forEach(clearTimeout); meetTimers = [];
+    if (meetVideo && !meetVideo.paused) meetVideo.pause();
+  }
+  function playOpeningVideo(reload) {
+    if (!meetVideo) { finishOpening(); return; }   // no video configured
+    var run = meetRun;
+    if (reload) loadOpeningVideo(true);
+    setMeet("video", "video");
+    meetVideo.muted = false; meetVideo.volume = 1;   // never fall back to silent autoplay
+    var p = meetVideo.play();
+    if (p && p.catch) p.catch(function (err) {
+      if (run !== meetRun || slides[current] !== meet) return;   // the presenter has moved on
+      setMeet(err && err.name === "NotAllowedError" ? "blocked" : "error", "video");
     });
   }
+  function startOpening() {
+    stopOpening();
+    var run = meetRun;
+    meet.dataset.played = "1";
+    meetEl(".mt-jl").textContent = "Join now";
+    loadOpeningVideo(false);
+    if (meetVideo && meetVideo.currentTime > 0) { try { meetVideo.currentTime = 0; } catch (e) {} }   // a needless seek would restart the download
+    setMeet("joining", "pre");
+    var at = function (share, fn) {
+      meetTimers.push(setTimeout(function () { if (run === meetRun && slides[current] === meet) fn(); }, INTRO_MS * share));
+    };
+    at(0.30, function () { meet.dataset.phase = "click"; });      // the pointer clicks Join
+    at(0.35, function () { meet.dataset.phase = "joining"; });    // "Joining InnovateX meeting…"
+    at(0.50, function () { meet.dataset.phase = "call"; });       // meeting grid, "Connected"
+    at(0.80, function () { meet.dataset.phase = "starting"; });   // "The meeting is starting"
+    at(1.00, function () { playOpeningVideo(false); });
+  }
+  function showOpeningIdle() {
+    setMeet("idle", HEADLESS ? "call" : "pre");
+    meetEl(".mt-jl").textContent = meet.dataset.played ? "Replay opening" : "Join now";
+  }
+  if (meet) {
+    meet.style.setProperty("--intro", INTRO_MS + "ms");
+    var vsrc = (meet.dataset.videoSrc || "").trim(), vposter = (meet.dataset.videoPoster || "").trim();
+    if (vsrc) {
+      meetVideo = document.createElement("video");
+      meetVideo.controls = true; meetVideo.playsInline = true; meetVideo.setAttribute("playsinline", ""); meetVideo.preload = "none";
+      meetVideo.setAttribute("aria-label", "Opening video");
+      if (vposter) meetVideo.poster = vposter;
+      meetVideo.addEventListener("ended", function () {   // the real end of the video, not a guessed duration
+        if (slides[current] === meet && meet.dataset.state === "video") finishOpening();
+      });
+      meetVideo.addEventListener("error", function () {
+        meetLoaded = false;
+        var st = meet.dataset.state;
+        if (slides[current] === meet && (st === "video" || st === "blocked")) setMeet("error", "video");
+      });
+      meetVideo.addEventListener("playing", function () {
+        var st = meet.dataset.state;
+        if (slides[current] === meet && (st === "blocked" || st === "error")) setMeet("video", "video");
+      });
+      meetVideo.src = vsrc;
+      meetEl(".mt-video").appendChild(meetVideo);
+    }
+    meetEl(".mt-join").addEventListener("click", startOpening);
+    meetEl(".mt-skip").addEventListener("click", finishOpening);
+    meetEl(".mt-cont").addEventListener("click", finishOpening);
+    meetEl(".mt-sound").addEventListener("click", function () { playOpeningVideo(false); });   // a click: sound is allowed
+    meetEl(".mt-retry").addEventListener("click", function () { playOpeningVideo(true); });
+  }
+
+  // buttons that open another slide, e.g. Welcome's "Join the meeting" (data-go="opening-video")
+  document.querySelectorAll("[data-go]").forEach(function (b) {
+    b.addEventListener("click", function () { var k = indexOfId(b.dataset.go); if (k >= 0) { lastDir = 1; go(k); } });
+  });
 
   /* ---------- reduced motion: freeze the looping SVG animations too ---------- */
   if (REDUCED) document.querySelectorAll("svg").forEach(function (g) { try { if (g.pauseAnimations) g.pauseAnimations(); } catch (e) {} });

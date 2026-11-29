@@ -48,6 +48,7 @@
     <h1 class="a" style="--d:1">Unlock InnovateX’s <em>human potential</em></h1>
     <p class="a" style="--d:2">A 90-day management turnaround plan for the Board.</p>
     <div class="meta a" style="--d:3"><span>Team 8</span><span>Managing Skills</span><span>VinUniversity</span></div>
+    <button type="button" class="join-cta a" style="--d:4" data-go="opening-video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>Join the meeting</button>
   </div>
   <div class="art a-pop" style="--d:2" aria-hidden="true"><svg viewBox="0 0 600 600"><use href="#globe"/></svg></div>
   <div class="team a" style="--d:4">
@@ -59,11 +60,12 @@
 </section>
 
 <!-- ============================ OPENING: JOIN THE CALL + VIDEO ============================
-  Plays by itself when you arrive from Welcome with →:
-    0–10 s  a silent "joining the InnovateX board call" animation (pre-join screen → click Join → call grid);
-    then    the opening video plays with sound; when it ends the deck moves on to slide 01.
-  No video yet (data-video-src empty) or the file fails → it moves on to slide 01 right after the animation.
-  Coming back with ← shows the call screen without playing anything. → skips at any time.
+  Starts when the presenter clicks "Join the meeting" on Welcome or presses → there:
+    joining (INTRO_MS in deck/deck.js, 10 s): silent animation (join screen → "Joining…" → call grid → "The meeting is starting");
+    video: the opening video plays with sound (if the browser blocks sound, a "Play video with sound" button appears);
+    complete: the video's ended event opens slide 01 (the timer starts there). "Skip to presentation" jumps there at any time.
+  Arriving any other way (←, a direct #opening-video link, Contents) shows the join screen with a Join/Replay button: nothing plays by itself.
+  If the video cannot load, a message offers Retry and Continue to presentation. No video configured → slide 01 after the animation.
   ADDING THE VIDEO (one setting):
     1. Put the file in assets/video/ , e.g. assets/video/opening.mp4 (MP4, H.264 + AAC plays in every browser).
        Optional still image shown before it starts: assets/video/opening-poster.jpg (1600x900).
@@ -75,10 +77,10 @@
          data-video-src="../assets/video/opening-web.mp4" data-video-poster="../assets/video/opening-poster.jpg">
   <p class="sr-only">Short animation: joining the InnovateX board call, followed by the team's opening video.</p>
   <!-- 1. pre-join screen -->
-  <div class="mt-pre" aria-hidden="true">
-    <div class="mt-brand"><svg><use href="#logo"/></svg><b>InnovateX</b><span>Board call</span></div>
-    <div class="mt-clock">09:00</div>
-    <div class="mt-preview">
+  <div class="mt-pre">
+    <div class="mt-brand" aria-hidden="true"><svg><use href="#logo"/></svg><b>InnovateX</b><span>Board call</span></div>
+    <div class="mt-clock" aria-hidden="true">09:00</div>
+    <div class="mt-preview" aria-hidden="true">
       <div class="mt-self"><i>You</i></div>
       <span class="mt-pname">You</span>
       <div class="mt-pbtns">
@@ -86,17 +88,18 @@
         <span class="mt-rb"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></span>
       </div>
     </div>
-    <h2 class="mt-ready">Ready to join?</h2>
+    <h2 class="mt-ready"><span class="mt-r1">Ready to join?</span><span class="mt-r2">Joining InnovateX meeting…</span></h2>
     <p class="mt-title">InnovateX turnaround · Board briefing</p>
-    <p class="mt-who"><span class="mt-stack"><i style="background:#2f5bff">N</i><i style="background:#c97a00">H</i><i style="background:#2a8de0">D</i></span>Nhung, Harry, Dương and 3 others are in this call</p>
-    <span class="mt-join"><span class="mt-jl">Join now</span><span class="mt-spin"></span></span>
-    <span class="mt-present">Present</span>
-    <i class="mt-ripple"></i>
-    <svg class="mt-cursor" viewBox="0 0 24 24"><path d="M4 2l6.5 18 2.6-7.4L20.5 10z"/></svg>
+    <p class="mt-who" aria-hidden="true"><span class="mt-stack"><i style="background:#2f5bff">N</i><i style="background:#c97a00">H</i><i style="background:#2a8de0">D</i></span>Nhung, Harry, Dương and 3 others are in this call</p>
+    <button type="button" class="mt-join"><span class="mt-jl">Join now</span><span class="mt-spin"></span></button>
+    <span class="mt-present" aria-hidden="true">Present</span>
+    <i class="mt-ripple" aria-hidden="true"></i>
+    <svg class="mt-cursor" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 2l6.5 18 2.6-7.4L20.5 10z"/></svg>
   </div>
   <!-- 2. in the call -->
   <div class="mt-call" aria-hidden="true">
-    <div class="mt-toast">You joined the call</div>
+    <div class="mt-toast t1">Connected</div>
+    <div class="mt-toast t2">The meeting is starting</div>
     <div class="mt-grid">
       <div class="mt-tile talk" style="--c:#2f5bff;--k:0"><i>N</i><span class="mt-tn">Nhung</span><span class="mt-wave"><b></b><b></b><b></b></span></div>
       <div class="mt-tile" style="--c:#c97a00;--k:1"><i>H</i><span class="mt-tn">Harry</span><span class="mt-off"></span></div>
@@ -126,10 +129,17 @@
   </div>
   <!-- 3. the opening video (created by deck.js only when data-video-src is set) -->
   <div class="mt-video">
-    <button type="button" class="mt-sound" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Play with sound</button>
+    <button type="button" class="mt-sound" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Play video with sound</button>
+    <div class="mt-error" role="alert" hidden>
+      <p>The opening video can’t be played right now.</p>
+      <div><button type="button" class="mt-retry">Retry</button><button type="button" class="mt-cont">Continue to presentation</button></div>
+    </div>
   </div>
+  <button type="button" class="mt-skip">Skip to presentation <span aria-hidden="true">›</span></button>
+  <div class="mt-caption" aria-hidden="true">Opening video</div>
   <div class="notes" hidden data-time="~37 s (10 s + 27 s video)">
-    <p><i>This slide runs by itself when you arrive from Welcome: a 10-second "joining the call" animation, then the team's 27-second opening video with sound. When the video ends, the deck moves to slide 01 and the timer starts. Press → to skip, ← to go back to Welcome. If the browser blocks sound (deck opened directly on this slide), click "Play with sound".</i></p>
+    <p><i>From Welcome, click "Join the meeting" (or press →). This slide then runs by itself: a 10-second silent "joining the meeting" animation, then the team's 27-second opening video with sound. When the video ends, the deck opens slide 01 and the timer starts.</i></p>
+    <p><i>If the browser blocks sound, click "Play video with sound". "Skip to presentation" (top right) jumps to slide 01 at any time. Coming back to this slide shows the join screen: click "Replay opening" to run it again.</i></p>
   </div>
 </section>
 

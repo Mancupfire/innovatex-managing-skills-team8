@@ -6,3 +6,5 @@ __pycache__/
 .DS_Store
 # Review-only submission package (private: never commit or deploy)
 deliverables/
+# Original upload (HEVC phone recording); the deck uses the H.264 copy opening-web.mp4
+assets/video/opening.mp4

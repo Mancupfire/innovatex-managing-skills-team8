@@ -6,7 +6,9 @@ They are set on the `id="opening-video"` section in `deck/index.html`:
     data-video-src="../assets/video/opening-web.mp4"
     data-video-poster="../assets/video/opening-poster.jpg"
 
-The slide after Welcome plays a 10-second "joining the call" animation, then this video with sound, then moves on to slide 01 when it ends.
+From Welcome ("Join the meeting" or →), the next slide plays a 10-second "joining the meeting" animation (length: `INTRO_MS` in `deck/deck.js`), then this video with sound, then opens slide 01 when the video ends.
+
+The original upload `opening.mp4` (HEVC) is not committed (see `.gitignore`); browsers play the H.264 copy.
 
 To replace it, use an MP4 with **H.264** video and AAC audio (HEVC/H.265 files do not play in every browser), keep it well under 100 MB, and update `data-video-src`.
 The web copy was converted from the original phone recording (HEVC) with:
