@@ -343,6 +343,15 @@
   }
 })();
 
+/* Reference list from content/references.js (shared with the deck's References slide). */
+(function () {
+  var list = document.getElementById("refs-list"), refs = window.IX_REFERENCES;
+  if (!list || !refs) return;
+  list.innerHTML = refs.map(function (r) {
+    return "<li>" + r.apa + (r.url ? ' <a href="' + r.url + '">' + r.url.replace(/^https:\/\//, "") + "</a>" : "") + "</li>";
+  }).join("");
+})();
+
 /* The deck's References slide links to index.html#sources: open the collapsed reference list there. */
 (function () {
   var refs = document.querySelector("details.refs");

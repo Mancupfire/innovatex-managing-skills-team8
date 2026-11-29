@@ -5,6 +5,20 @@
    welcome, references and thank-you slides are not topics (no topic number, no tracker, no timer start). */
 (function () {
   "use strict";
+  /* References slide: list and speaker notes come from content/references.js (shared with the website) */
+  (function fillReferences() {
+    var cols = document.getElementById("ref-cols"), notes = document.getElementById("ref-notes"), refs = window.IX_REFERENCES;
+    if (!cols) return;
+    if (!refs || !refs.length) { cols.innerHTML = '<p class="ref-missing">The reference list is on the InnovateX website (References and sources).</p>'; return; }
+    var item = function (r) { return "<li>" + r.apa + (r.url ? ' <a href="' + r.url + '" target="_blank" rel="noopener">' + (r.label || r.url) + "</a>" : "") + "</li>"; };
+    var half = Math.ceil(refs.length / 2);
+    cols.innerHTML = '<ul class="ref-list a" style="--d:2">' + refs.slice(0, half).map(item).join("") + "</ul>" +
+                     '<ul class="ref-list a" style="--d:3">' + refs.slice(half).map(item).join("") + "</ul>";
+    if (notes) notes.innerHTML = "<p><i>No need to read this slide aloud: show it briefly, then move to Thank you.</i></p>" +
+      "<p><i>Where each source is used: " + refs.filter(function (r) { return r.usedIn && r.usedIn.deck; }).map(function (r) {
+        return r.apa.split(" (")[0].replace(/<[^>]+>/g, "") + ": " + r.usedIn.deck; }).join(". ") + ".</i></p>" +
+      "<p><i>Full links: " + refs.filter(function (r) { return r.url; }).map(function (r) { return r.url; }).join(" · ") + "</i></p>";
+  })();
   var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
   var stage = document.getElementById("stage");
   var wrap = document.getElementById("stage-wrap");

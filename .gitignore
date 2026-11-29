@@ -4,3 +4,5 @@ InnovateX-Team8-Managing-Skills.pdf
 _site/
 __pycache__/
 .DS_Store
+# Review-only submission package (private: never commit or deploy)
+deliverables/

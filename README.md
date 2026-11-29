@@ -43,7 +43,7 @@ The player has native controls and `playsinline`. It never autoplays and does no
 - ⏸/▶ pauses and resumes. ↺ resets to 00:00 and stays paused: only ▶ starts it again, and moving between slides does not.
 - Reloading the page starts a fresh session at 00:00 (nothing is stored).
 
-**References slide**: APA 7th edition with short link labels. Full URLs are in its speaker notes and in the website's *References and sources* list (`index.html#sources`, which the slide links to). If you cite a new source on a slide, add it to both.
+**References**: one list, `content/references.js` (APA 7, alphabetical), feeds the deck's References slide and its speaker notes and the website's *References and sources* list (`index.html#sources`). To add or change a source, edit only that file (keep it valid JSON inside the brackets), and put a short author–year citation on the slide or section where the claim appears.
 
 **Preview locally**
 
