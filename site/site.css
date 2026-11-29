@@ -693,3 +693,9 @@ html { scroll-padding-top: 96px; }
 .case .cr small { color: var(--band-muted); font-size: 13px; }
 @media (max-width: 860px) { .guard-row { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .sec-row { grid-template-columns: 1fr; } .side-photo { max-width: 100%; max-height: 200px; } }
+
+/* pilot scene: friends' faces as cute round heads, gently bobbing */
+.head { transform-box: fill-box; transform-origin: center bottom; animation: headBob 2.8s ease-in-out infinite; }
+.p3 .head { animation-delay: -.7s; } .p2 .head { animation-delay: -1.4s; } .p4 .head { animation-delay: -2.1s; }
+@keyframes headBob { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .head { animation: none; } }
