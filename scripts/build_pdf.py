@@ -83,7 +83,7 @@ def main():
 
     chrome_path = find_chrome(args.chrome)
     httpd = serve()
-    url = "http://127.0.0.1:%d/index.html" % httpd.server_address[1]
+    url = "http://127.0.0.1:%d/deck/index.html" % httpd.server_address[1]
     out = Path(args.out).resolve()
     try:
         with tempfile.TemporaryDirectory() as profile:

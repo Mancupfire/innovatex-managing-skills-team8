@@ -1,31 +1,25 @@
 # InnovateX | A Management Turnaround Plan
 
-**Team 8 · Managing Skills · VinUniversity** — presentation website (12 slides, target 12 min, max 15 min).
+**Team 8 · Managing Skills · VinUniversity**: board presentation (12 topic slides plus welcome and thank-you, target 12 min, max 15 min) plus a landing page that introduces the plan.
 
-- **Website:** https://mancupfire.github.io/innovatex-managing-skills-team8/ (open one slide directly: [`#slide-09`](https://mancupfire.github.io/innovatex-managing-skills-team8/#slide-09))
-- **PDF:** https://mancupfire.github.io/innovatex-managing-skills-team8/InnovateX-Team8-Managing-Skills.pdf (rebuilt on every push to `main`)
+- **Website (landing page for the professor):** https://mancupfire.github.io/innovatex-managing-skills-team8/
+- **Animated slide deck:** https://mancupfire.github.io/innovatex-managing-skills-team8/deck/ (open one slide directly: [`deck/#slide-11`](https://mancupfire.github.io/innovatex-managing-skills-team8/deck/#slide-11))
+- **PDF:** https://mancupfire.github.io/innovatex-managing-skills-team8/InnovateX-Team8-Managing-Skills.pdf (rebuilt from the deck on every push to `main`)
+- **Classic deck** (the earlier block-based version): `classic.html`
 
-InnovateX is a fictional organisation. The team plays its new management and asks senior leadership to approve a measurable improvement plan. The website is what we present in class. The PDF exported from it is what we submit. This repository is where the team keeps updating it.
+InnovateX is a fictional organisation. The team plays its new management and asks senior leadership to approve a measurable improvement plan.
 
-> **Status: DRAFT** — 2 of 12 slides are final (09–10). The PDF carries a *Draft* stamp until every slide is final.
-> Call the PDF **submission-ready** only when `python3 scripts/build_pdf.py --require-final` passes.
+| Part | File | What it is |
+|---|---|---|
+| Landing page | `index.html`, `site/site.css`, `site/site.js` | Company-style scroll story: challenge, eight plan modules, EI chat comparison, follow-one-idea pilot, AI decision sorter, six-week roadmap, KPI dashboard with a Day 0→90 slider, three decisions, team. |
+| Slide deck | `deck/index.html`, `deck/deck.css`, `deck/deck.js` | 14 animated 16:9 slides (welcome, 12 topics, thank you). Each slide is one `section` with its speaker notes inside (`div class="notes"`). Interactive: slide 3 (Goleman steps), 4 (diagnosis / fix toggle), 9 (follow one idea), 11 (click each KPI). |
+| Fonts | `assets/fonts/`, `assets/css/fonts.css` | Self-hosted Bricolage Grotesque, Be Vietnam Pro, JetBrains Mono (OFL). No CDNs. |
 
-| # | Slide | Owner | File to edit | Status |
-|---|---|---|---|---|
-| 01 | Company and Management Challenge (opening slide) | Nhung | [`content/slides/01-company-and-management-challenge.js`](content/slides/01-company-and-management-challenge.js) | Awaiting Nhung’s content |
-| 02 | Purpose-Driven Leadership | Nhung | [`content/slides/02-purpose-driven-leadership.js`](content/slides/02-purpose-driven-leadership.js) | Awaiting Nhung’s content |
-| 03 | Emotional Intelligence | Harry | [`content/slides/03-emotional-intelligence.js`](content/slides/03-emotional-intelligence.js) | Awaiting Harry’s content |
-| 04 | Employee Motivation | Harry | [`content/slides/04-employee-motivation.js`](content/slides/04-employee-motivation.js) | Awaiting Harry’s content |
-| 05 | Psychological Safety | Dương | [`content/slides/05-psychological-safety.js`](content/slides/05-psychological-safety.js) | Awaiting Dương’s content |
-| 06 | Communication and Storytelling | Dương | [`content/slides/06-communication-and-storytelling.js`](content/slides/06-communication-and-storytelling.js) | Awaiting Dương’s content |
-| 07 | Cross-Cultural Leadership and Inclusion | HLinh | [`content/slides/07-cross-cultural-leadership-and-inclusion.js`](content/slides/07-cross-cultural-leadership-and-inclusion.js) | Awaiting HLinh’s content |
-| 08 | Hybrid and AI Leadership | HLinh | [`content/slides/08-hybrid-and-ai-leadership.js`](content/slides/08-hybrid-and-ai-leadership.js) | Awaiting HLinh’s content |
-| 09 | Innovation and Change | Nhật Minh | [`content/slides/09-innovation-and-change.js`](content/slides/09-innovation-and-change.js) | Final |
-| 10 | Management Action Plan | Nhật Minh | [`content/slides/10-management-action-plan.js`](content/slides/10-management-action-plan.js) | Final |
-| 11 | Performance Measurement | Thảo Linh | [`content/slides/11-performance-measurement.js`](content/slides/11-performance-measurement.js) | Awaiting Thảo Linh’s content |
-| 12 | Final Recommendations | Thảo Linh | [`content/slides/12-final-recommendations.js`](content/slides/12-final-recommendations.js) | Awaiting Thảo Linh’s content |
+Slide owners: 01–02 Nhung · 03–04 Harry · 05–06 Dương · 07–08 HLinh · 09–10 Nhật Minh · 11–12 Thảo Linh. Content comes from the team's script and slide-content documents.
 
-**Repo owner:** invite the GitHub user `thaithaolinhcelestrya-wq` (Thảo Linh) via **Settings → Collaborators → Add people** so they can edit slides 11–12.
+Deck keys: **← / →** next/previous · **Home / End** · **F** present full screen · **N** speaker notes · **T** contents · **P** print.
+
+> The sections below describe the classic block-based deck (`classic.html` + `content/slides/*.js`), kept for reference.
 
 ## Run it locally
 
@@ -33,7 +27,7 @@ No install or build step. Either double-click `index.html`, or (needed for the *
 
 ```bash
 python3 -m http.server 8000
-# open http://localhost:8000/   ·   a single slide: http://localhost:8000/#slide-09
+# website: http://localhost:8000/  ·  deck: http://localhost:8000/deck/#slide-09  ·  classic: http://localhost:8000/classic.html
 ```
 
 Keys: **← / →** (or PageUp/PageDown, clicker) previous/next · **Home / End** first/last · **F** full screen · **N** speaker notes · **T** contents · **P** print.
